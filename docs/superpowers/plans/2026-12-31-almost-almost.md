@@ -6,7 +6,7 @@
 
 **Architecture:** A pure, seeded rules engine turns a run state plus a player action into a new state and a list of events. The UI replays those events on a canvas board; menus are plain HTML. The same engine runs headless in tests and in the balance simulator.
 
-**Tech Stack:** TypeScript 5.9, Vite 6, Vitest 3, no framework, `@fontsource/pixelify-sans`, GitHub Pages.
+**Tech Stack:** TypeScript 5.9, Vite 6, Vitest 3, no framework, `@fontsource/jersey-10` (text; Pixelify Sans draws 5 like S), `@fontsource/pixelify-sans` (logo only), GitHub Pages.
 
 **Spec:** `docs/superpowers/specs/2026-12-31-almost-almost-design.md`
 
