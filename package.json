@@ -1,0 +1,23 @@
+{
+  "name": "almost-almost",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "sim": "vite-node scripts/sim.ts"
+  },
+  "dependencies": {
+    "@fontsource/pixelify-sans": "^5.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.4",
+    "vite-node": "^3.2.4",
+    "vitest": "^3.2.7"
+  }
+}
