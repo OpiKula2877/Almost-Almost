@@ -57,7 +57,7 @@ Webová hra pro radost, pro dospělé, kteří si chtějí zahrát strategii s �
 
 | Splátka | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Částka | 25 | 50 | 110 | 200 | 350 | 550 | 850 | 1200 | 1550 | 1900 | 2250 | 2600 |
+| Částka | 25 | 50 | 110 | 200 | 350 | 560 | 880 | 1250 | 1650 | 2000 | 2350 | 2700 |
 | Spinů | 5 | 5 | 6 | 6 | 7 | 7 | 8 | 8 | 9 | 9 | 10 | 10 |
 
 Celkem 90 spinů. Peníze nad splátku ti zůstávají. V Endless je každá další splátka o 25 % vyšší a máš na ni 10 spinů.
