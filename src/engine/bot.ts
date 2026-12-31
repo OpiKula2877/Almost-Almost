@@ -7,8 +7,10 @@ import type { Run, Style } from './types';
 export type Strategy = 'random' | 'smart' | Style;
 export const STYLES: Style[] = ['coffee', 'cartel', 'slaughter', 'sect', 'sniper', 'clinic', 'haunted', 'heist', 'party'];
 
+const FREE = 1e9;
+
 /** Average coins per spin over a few short futures of this deck. */
-export function forecast(run: Run, seed: number, change: (r: Run) => void, futures = 6, spins = 7): number {
+export function forecast(run: Run, seed: number, change: (r: Run) => void, futures = 4, spins = 6): number {
   let sum = 0;
   for (let f = 0; f < futures; f++) {
     const r: Run = {
@@ -26,14 +28,21 @@ function best<T>(options: T[], score: (o: T) => number): { option: T; score: num
   return options.map((option) => ({ option, score: score(option) })).reduce((a, b) => (b.score > a.score ? b : a));
 }
 
-export function playRun(seed: number, strategy: Strategy, mood = 0): Run {
+/** `income`, when given, turns off losing and collects all coins earned before each debt. */
+export function playRun(seed: number, strategy: Strategy, mood = 0, income?: number[]): Run {
   const luck: HasRng = { rng: (seed * 2654435761) >>> 0 };
   let run = newRun(seed, mood);
+  let spent = 0;
+  if (income) { run.coins += FREE; spent = -FREE; }
   const style = STYLES.includes(strategy as Style) ? (strategy as Style) : null;
   for (;;) {
     if (run.phase === 'won' || run.phase === 'lost') return run;
     if (run.phase === 'spin') run = spin(run)!.run;
-    else if (run.phase === 'debt') run = payDebt(run)!;
+    else if (run.phase === 'debt') {
+      income?.push(run.coins + spent);
+      spent += debtOf(run);
+      run = payDebt(run)!;
+    }
     else if (strategy === 'random') {
       const i = Math.floor(pickOne(luck, [0, 1, 2]));
       run = (run.phase === 'perk' ? pickPerk(run, i) : pick(run, i)) ?? skip(run)!;
@@ -57,6 +66,5 @@ export function playRun(seed: number, strategy: Strategy, mood = 0): Run {
       }
       run = choice.score < -0.2 ? skip(run)! : pick(run, run.offer.indexOf(choice.option))!;
     }
-    if (debtOf(run) < 0) throw new Error('negative debt');
   }
 }

@@ -53,11 +53,11 @@ Webová hra pro radost, pro dospělé, kteří si chtějí zahrát strategii s �
 - Balíček do 20 symbolů padne celý a zbytek plochy je prázdný. Z většího padne náhodných 20.
 - **Start [návrh]:** 1 coin a symboly Pocket Change, Weed Nug, Grinder, Civilian, Pizza Slice.
 
-### Splátky [návrh]
+### Splátky (vyladěno simulátorem)
 
 | Splátka | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Částka | 25 | 50 | 100 | 160 | 235 | 320 | 410 | 510 | 620 | 740 | 870 | 1000 |
+| Částka | 25 | 50 | 110 | 200 | 350 | 550 | 850 | 1200 | 1550 | 1900 | 2250 | 2600 |
 | Spinů | 5 | 5 | 6 | 6 | 7 | 7 | 8 | 8 | 9 | 9 | 10 | 10 |
 
 Celkem 90 spinů. Peníze nad splátku ti zůstávají. V Endless je každá další splátka o 25 % vyšší a máš na ni 10 spinů.

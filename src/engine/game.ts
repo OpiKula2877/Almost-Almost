@@ -5,7 +5,7 @@ import { START_DECK, SYMBOLS, sym } from './symbols';
 import type { Rarity, Run, SpinResult, Style } from './types';
 
 export const SAVE_VERSION = 1;
-export const DEBTS = [25, 50, 100, 160, 235, 320, 410, 510, 620, 740, 870, 1000];
+export const DEBTS = [25, 50, 110, 200, 350, 550, 850, 1200, 1550, 1900, 2250, 2600];
 export const SPINS = [5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10];
 export const GOAL = DEBTS.length;
 export const MOODS = [
