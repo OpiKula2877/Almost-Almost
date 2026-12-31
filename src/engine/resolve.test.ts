@@ -97,13 +97,13 @@ describe('coffee shop', () => {
   it('Lighter doubles a Joint', () => {
     expect(play({ 6: 'rolling_papers', 7: 'ground_flower', 8: 'lighter' }).pay(7)).toBe(10);
   });
-  it('Cake Mix bakes Space Cake and Stoner eats it later', () => {
+  it('Cake Mix becomes Space Cake and keeps the flower, Stoner likes it', () => {
     const o = play({ 6: 'cake_mix', 7: 'ground_flower' });
-    expect(o.deck).toEqual(['space_cake']);
+    expect(o.deck).toEqual(['ground_flower', 'space_cake']);
     expect(o.pay(6)).toBe(6);
     const s = play({ 6: 'stoner', 7: 'space_cake', 1: 'pizza_slice' });
-    expect(s.extra(6)).toBe(20);
-    expect(s.deck).toEqual(['stoner']);
+    expect(s.pay(6)).toBe(1 + 6 + 3);
+    expect(s.deck).toHaveLength(3);
   });
   it('Stoner, Glass Bong and Hydra Bong count weed', () => {
     const o = play({ 6: 'stoner', 7: 'weed_nug', 2: 'glass_bong', 19: 'hydra_bong', 12: 'ground_flower' });
@@ -121,18 +121,15 @@ describe('cartel', () => {
     const o = play({ 6: 'dealer', 0: 'weed_nug', 1: 'magic_mushrooms', 2: 'heroin', 5: 'ground_flower' });
     expect(o.pay(6)).toBe(1 + 1 + 2 + 4 + 2);
   });
-  it('Junkie takes the priciest drug and pays 6x', () => {
+  it('Junkie pays 3x the priciest drug and leaves it alone', () => {
     const o = play({ 6: 'junkie', 5: 'weed_nug', 7: 'heroin' });
-    expect(o.extra(6)).toBe(30);
-    expect(o.deck).toEqual(['junkie', 'weed_nug']);
+    expect(o.pay(6)).toBe(15);
+    expect(o.deck).toHaveLength(3);
   });
-  it('Cop confiscates, or takes a bribe next to Dealer', () => {
+  it('Cop is paid for drugs, or takes a bribe next to Dealer', () => {
     const o = play({ 6: 'cop', 5: 'weed_nug', 7: 'fake_cash' });
-    expect(o.extra(6)).toBe(8);
-    expect(o.deck).toEqual(['cop']);
-    const b = play({ 6: 'cop', 5: 'weed_nug', 7: 'dealer' });
-    expect(b.extra(6)).toBe(8);
-    expect(b.deck).toHaveLength(3);
+    expect([o.pay(6), o.pay(7), o.deck.length]).toEqual([2 + 6, 0, 3]);
+    expect(play({ 6: 'cop', 5: 'weed_nug', 7: 'dealer' }).pay(6)).toBe(2 + 8);
   });
   it('Cocaine doubles and Heroin silences living neighbours', () => {
     expect(play({ 6: 'cocaine', 7: 'civilian' }).pay(7)).toBe(2);
@@ -147,10 +144,10 @@ describe('cartel', () => {
     expect(play({ 6: 'snitch', 7: 'dealer' }).pay(7)).toBe(0);
     expect(play({ 6: 'altar', 7: 'snitch' }).extra(7)).toBe(12);
   });
-  it('Cocaine Hippo eats a drug and grows', () => {
-    const o = play({ 6: 'cocaine_hippo', 7: 'weed_nug' });
-    expect(o.pay(6)).toBe(9);
-    expect(o.inst(7)!.perm).toBe(3);
+  it('Cocaine Hippo grows next to a drug', () => {
+    const o = play({ 6: 'cocaine_hippo', 7: 'weed_nug', 5: 'weed_nug' });
+    expect([o.pay(6), o.inst(7)!.perm, o.deck.length]).toEqual([8, 2, 3]);
+    expect(play({ 6: 'cocaine_hippo' }).pay(6)).toBe(6);
   });
   it('Lawyer protects and bills clients', () => {
     const o = play({ 6: 'lawyer', 7: 'dealer', 8: 'altar' });
@@ -254,13 +251,19 @@ describe('killing', () => {
     expect(o.extra(19)).toBe(8);
     expect(o.deck).toEqual(['gravedigger', 'hitman']);
   });
-  it('Organ Cooler, Defibrillator, Necromancer and Tombstone use a Corpse', () => {
-    expect(play({ 6: 'organ_cooler', 7: 'corpse', 5: 'kidney' }).r.total).toBe(15 + 2 + 6 + 8);
+  it('Organ Cooler and Tombstone use a Corpse, Defibrillator and Necromancer turn it', () => {
+    const c = play({ 6: 'organ_cooler', 7: 'corpse', 5: 'kidney' });
+    expect([c.pay(6), c.deck.length]).toEqual([2 + 6 + 6, 3]);
     const d = play({ 6: 'defibrillator', 7: 'corpse' });
     expect([d.deck, d.extra(6)]).toEqual([['civilian', 'defibrillator'], 10]);
     expect(play({ 6: 'necromancer', 7: 'corpse' }).deck).toEqual(['necromancer', 'zombie']);
     const t = play({ 6: 'tombstone', 7: 'corpse', 5: 'corpse' });
-    expect([t.pay(6), t.deck]).toEqual([3, ['corpse', 'tombstone']]);
+    expect([t.pay(6), t.inst(7)!.perm, t.deck.length]).toEqual([2, 1, 3]);
+  });
+  it('Gravedigger cleans only after the bodies were used', () => {
+    const o = play({ 6: 'organ_cooler', 7: 'corpse', 19: 'gravedigger' });
+    expect([o.pay(6), o.extra(19), o.deck]).toEqual([8, 5, ['gravedigger', 'organ_cooler']]);
+    expect(o.r.end[7]).toBeNull();
   });
   it('Street Surgeon needs a Scalpel', () => {
     expect(play({ 6: 'street_surgeon', 7: 'civilian' }).deck).toContain('civilian');
@@ -287,14 +290,14 @@ describe('killing', () => {
     expect(v.extra(8)).toBe(4);
     expect(play({ 6: 'altar', 7: 'reaper' }).deck).toContain('reaper');
   });
-  it('Werewolf eats, Full Moon makes one', () => {
-    const o = play({ 6: 'werewolf', 7: 'rat' });
-    expect([o.extra(6), o.deck]).toEqual([8, ['werewolf']]);
+  it('Werewolf likes company, Full Moon makes one', () => {
+    const o = play({ 6: 'werewolf', 7: 'rat', 5: 'rat' });
+    expect([o.pay(6), play({ 6: 'werewolf' }).pay(6)]).toEqual([11, 5]);
     expect(play({ 0: 'full_moon', 19: 'civilian', 9: 'civilian' }).deck.filter((d) => d === 'werewolf')).toHaveLength(1);
   });
-  it('Priest banishes even an indestructible Ghost', () => {
+  it('Priest is paid for every unholy neighbour', () => {
     const o = play({ 6: 'priest', 7: 'ghost', 5: 'zombie' });
-    expect([o.extra(6), o.deck]).toEqual([40, ['priest']]);
+    expect([o.pay(6), o.deck.length]).toEqual([2 + 12, 3]);
   });
   it('Devil destroys one other symbol, Cursed Doll curses 1 in 5', () => {
     expect(play({ 0: 'devil', 9: 'lighter', 19: 'lighter' }).deck).toEqual(['devil', 'lighter']);
@@ -303,28 +306,23 @@ describe('killing', () => {
 });
 
 describe('money', () => {
-  it('Safe pays every fourth landing, Burglar cracks it', () => {
+  it('Safe pays every fourth landing, Burglar visits it', () => {
     expect(play({ 0: 'safe' }, { n: { 0: 3 } }).pay(0)).toBe(18);
     expect(play({ 0: 'safe' }, { n: { 0: 2 } }).pay(0)).toBe(0);
     const o = play({ 6: 'burglar', 7: 'safe' });
-    expect([o.extra(6), o.deck]).toEqual([40, ['burglar']]);
+    expect([o.pay(6), o.deck]).toEqual([11, ['burglar', 'safe']]);
   });
   it('Washing Machine launders Fake Cash', () => {
     const o = play({ 6: 'washing_machine', 7: 'fake_cash' });
     expect([o.pay(7), o.deck]).toEqual([5, ['cash_stack', 'washing_machine']]);
   });
-  it('Fake Cash vanishes 1 in 10, Scratch Card always', () => {
-    expect(rate({ 0: 'fake_cash' }, (o) => o.deck.length === 0)).toBeCloseTo(0.1, 1);
-    for (let seed = 1; seed < 60; seed++) {
-      const o = play({ 0: 'scratch_card' }, { seed });
-      expect(o.deck).toEqual([]);
-      expect(o.r.total).toBeGreaterThanOrEqual(0);
-      expect(o.r.total).toBeLessThanOrEqual(12);
-    }
+  it('Scratch Card wins 1 in 5 and stays', () => {
+    expect(rate({ 0: 'scratch_card' }, (o) => o.pay(0) === 10)).toBeCloseTo(0.2, 1);
+    expect(rate({ 0: 'scratch_card' }, (o) => o.deck.length === 1)).toBe(1);
   });
   it('Armored Van pays for weapons and Molotov only', () => {
     expect(until({ 0: 'shotgun', 1: 'armored_van' }, aimed(0, RIGHT)).extra(1)).toBe(60);
-    expect(play({ 6: 'molotov', 7: 'armored_van' }, { n: { 6: 1 } }).r.total).toBe(65);
+    expect(play({ 6: 'molotov', 7: 'armored_van' }, { n: { 6: 2 } }).r.total).toBe(68);
     expect(play({ 0: 'devil', 9: 'armored_van' }).r.total).toBe(13);
   });
   it('Loaded Dice match each other', () => {
@@ -343,9 +341,9 @@ describe('money', () => {
     const o = play({ 0: 'loan_shark', 1: 'loan_shark' });
     expect([o.run.debtExtra, o.r.total]).toEqual([10, 24]);
   });
-  it('Pawnbroker and Raccoon clean up junk', () => {
-    expect(play({ 6: 'pawnbroker', 7: 'broken_junk' }).extra(6)).toBe(6);
-    expect(play({ 6: 'raccoon', 7: 'broken_junk', 5: 'pizza_slice' }).extra(6)).toBe(8);
+  it('Pawnbroker and Raccoon like junk', () => {
+    expect(play({ 6: 'pawnbroker', 7: 'broken_junk' }).pay(6)).toBe(6);
+    expect(play({ 6: 'raccoon', 7: 'broken_junk', 5: 'pizza_slice' }).pay(6)).toBe(7);
   });
 });
 
@@ -355,9 +353,8 @@ describe('party and the rest', () => {
     expect(o.pay(7)).toBe(1 + 1 + 2);
     expect(o.inst(8)!.perm).toBe(1);
     const k = play({ 6: 'kebab', 7: 'rat' }, { seed: 4 });
-    expect(k.pay(7)).toBe(3);
-    expect(k.deck).not.toContain('kebab');
-    expect(play({ 6: 'kebab' }).deck).toEqual(['kebab']);
+    expect([k.pay(7), k.inst(8)!.perm]).toEqual([2, 1]);
+    expect(k.deck).toContain('kebab');
   });
   it('Boombox, Disco Ball, Raver', () => {
     const o = play({ 5: 'boombox', 9: 'raver', 7: 'lighter' });
@@ -381,14 +378,15 @@ describe('party and the rest', () => {
       expect(play({ 0: s.id }, { n: { 0: s.lasts! - 1 } }).deck, s.id).not.toContain(s.id);
     }
   });
-  it('Suspicious Package leaves a rare symbol', () => {
+  it('Suspicious Package turns into a rare symbol', () => {
+    expect(play({ 0: 'suspicious_package' }, { n: { 0: 2 } }).deck).toEqual(['suspicious_package']);
     const o = play({ 0: 'suspicious_package' }, { n: { 0: 3 } });
     expect(o.deck.map((d) => SYMBOLS[d]!.rarity)).toEqual(['rare']);
   });
   it('Molotov waits, then destroys its neighbours', () => {
     expect(play({ 6: 'molotov', 7: 'lighter' }).deck).toHaveLength(2);
-    const o = play({ 6: 'molotov', 7: 'lighter', 5: 'cash_stack', 19: 'lighter' }, { n: { 6: 1 } });
-    expect([o.deck, o.r.total]).toEqual([['lighter'], 11]);
+    const o = play({ 6: 'molotov', 7: 'lighter', 5: 'cash_stack', 19: 'lighter' }, { n: { 6: 2 } });
+    expect([o.deck, o.r.total]).toEqual([['lighter', 'molotov'], 17]);
   });
   it('Therapist, Introvert, Pigeon, Basement Dweller, Creepy Twins', () => {
     expect(play({ 6: 'therapist', 7: 'civilian', 5: 'lighter' }).pay(6)).toBe(3);
@@ -399,8 +397,8 @@ describe('party and the rest', () => {
   });
   it('Adrenaline Shot needs a living neighbour', () => {
     const o = play({ 6: 'adrenaline_shot', 7: 'civilian' });
-    expect([o.pay(7), o.deck]).toEqual([8, ['civilian']]);
-    expect(play({ 6: 'adrenaline_shot', 7: 'lighter' }).deck).toContain('adrenaline_shot');
+    expect([o.pay(7), o.deck]).toEqual([4, ['adrenaline_shot', 'civilian']]);
+    expect(play({ 6: 'adrenaline_shot', 7: 'lighter' }).pay(7)).toBe(1);
   });
   it('Rat, Black Cat and Ouija Board roll chances', () => {
     expect(rate({ 0: 'rat' }, (o) => o.deck.length === 2)).toBeCloseTo(0.1, 1);
@@ -436,7 +434,7 @@ describe('perks on the board', () => {
     expect(diff('ritual_robes', { 0: 'cultist' })).toBe(1);
     expect(diff('hazard_pay', { 0: 'revolver' })).toBe(2);
     expect(diff('subwoofer', { 0: 'boombox', 1: 'lighter' })).toBe(1);
-    expect(diff('getaway_car', { 0: 'burglar', 1: 'safe' })).toBe(15);
+    expect(diff('getaway_car', { 0: 'burglar', 1: 'safe' })).toBe(5);
     expect(diff('extra_plot', { 0: 'gravedigger', 1: 'corpse' })).toBe(4);
     expect(diff('extra_plot', { 0: 'tombstone', 1: 'corpse' })).toBe(4);
     expect(diff('blood_pact', { 0: 'altar', 1: 'civilian' })).toBe(1);
@@ -450,17 +448,13 @@ describe('perks on the board', () => {
     expect(until({ 5: 'shotgun', 6: 'rat', 7: 'lighter' }, right, { perks: ['extra_shells'] }).pay(7)).toBe(11);
     expect(rate({ 0: 'revolver', 9: 'civilian' }, (o) => o.extra(0) === 20, { perks: ['hollow_points'] })).toBeCloseTo(1 / 3, 1);
   });
-  it('Mop Bucket pays and wipes one stain', () => {
-    const o = play({ 0: 'blood_stain', 9: 'blood_stain' }, { perks: ['mop_bucket'] });
-    expect([o.r.total, o.deck]).toEqual([2, ['blood_stain']]);
+  it('Mop Bucket and Police Scanner pay more', () => {
+    expect(diff('mop_bucket', { 0: 'blood_stain', 9: 'blood_stain' })).toBe(4);
+    expect(diff('police_scanner', { 0: 'cop', 1: 'weed_nug' })).toBe(2);
   });
-  it('Nitrous Refill adds a landing', () => {
-    expect(play({ 0: 'laughing_gas' }, { n: { 0: 2 }, perks: ['nitrous_refill'] }).deck).toHaveLength(1);
-    expect(play({ 0: 'molotov', 1: 'lighter' }, { n: { 0: 1 }, perks: ['nitrous_refill'] }).deck).toHaveLength(2);
-  });
-  it('Police Scanner keeps the drugs', () => {
-    const o = play({ 0: 'cop', 1: 'weed_nug' }, { perks: ['police_scanner'] });
-    expect([o.extra(0), o.deck.length]).toEqual([4, 2]);
+  it('Nitrous Refill adds 3 landings', () => {
+    expect(play({ 0: 'laughing_gas' }, { n: { 0: 4 }, perks: ['nitrous_refill'] }).deck).toHaveLength(1);
+    expect(play({ 0: 'laughing_gas' }, { n: { 0: 5 }, perks: ['nitrous_refill'] }).deck).toHaveLength(0);
   });
   it('Blood Moon turns two', () => {
     const o = play({ 0: 'full_moon', 19: 'civilian', 9: 'civilian' }, { perks: ['blood_moon'] });
@@ -477,6 +471,30 @@ describe('perks on the board', () => {
     expect(diff('overcrowded_flat', full, { extraDeck: Array(11).fill('rat') })).toBe(8);
     expect(diff('night_shift', { 0: 'cash_stack' }, { spins: 9 })).toBe(5);
     expect(diff('night_shift', { 0: 'cash_stack' }, { spins: 8 })).toBe(0);
+  });
+});
+
+describe('using is not consuming', () => {
+  // The only symbols that may remove others. The Gravedigger only cleans up remains.
+  const VIOLENT = ['shotgun', 'revolver', 'golden_revolver', 'chainsaw', 'hitman', 'street_surgeon', 'altar', 'molotov', 'devil', 'cursed_doll'];
+  const calm = Object.keys(SYMBOLS).filter((id) => ![...VIOLENT, 'laughing_gas'].includes(id));
+  it('no other symbol destroys anything, itself included', () => {
+    for (let seed = 1; seed < 600; seed++) {
+      const run = newRun(seed);
+      run.deck = Array.from({ length: 20 }, (_, k) => ({ ...newInst(run, calm[(seed * 37 + k * 13) % calm.length]!), n: seed % 7 }));
+      const before = run.deck.map((d) => d.uid);
+      const cleaned = run.deck.some((d) => d.id === 'gravedigger') ? run.deck.filter((d) => d.id === 'corpse' || d.id === 'blood_stain').map((d) => d.uid) : [];
+      resolveBoard(run, landBoard(run));
+      const after = new Set(run.deck.map((d) => d.uid));
+      for (const uid of before) if (!cleaned.includes(uid)) expect(after.has(uid), `seed ${seed}`).toBe(true);
+    }
+  });
+  it('Dealer keeps the weed next to him and is paid for it again', () => {
+    const o = play({ 6: 'dealer', 7: 'weed_nug' });
+    expect(o.pay(6)).toBe(2);
+    expect(o.deck).toEqual(['dealer', 'weed_nug']);
+    expect(o.r.end[7]).toBe('weed_nug');
+    expect(o.r.events).toContainEqual({ t: 'use', cell: 6, from: [7] });
   });
 });
 

@@ -76,9 +76,9 @@ export const RUDY_ENDLESS: DebtTexts = {
 export const HOW_TO = [
   'Press SPIN. Every symbol in your deck lands somewhere on the board and pays coins.',
   'After each spin choose a new symbol for your deck, or skip. Small decks land what you want more often.',
-  'Symbols react to their 8 neighbours. Read the cards and build something horrible.',
+  'Symbols react to their 8 neighbours. Using a neighbour never destroys it. Only weapons, altars, fire and curses do that.',
   "Pay Uncle Rudy before you run out of spins. Do it 12 times and you're free.",
   'After each debt you get a better symbol, a perk, 1 reroll and 1 removal.',
   'Tap any symbol on the board to see exactly why it paid what it paid.',
 ];
-export const ORDER = 'Order of things: weapons aim, symbols craft, symbols destroy, bonuses add up, multipliers multiply, everything pays.';
+export const ORDER = 'Order of things: weapons aim, symbols transform, violence happens, bonuses add up, multipliers multiply, everything pays, the Gravedigger cleans up.';

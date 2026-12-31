@@ -19,10 +19,8 @@ const DRUG_BONUS = { common: 1, uncommon: 2, rare: 4, epic: 8, special: 1 };
 /** Who acts first in the Destroy step. */
 export const DESTROY_ORDER = [
   'shotgun', 'revolver', 'golden_revolver', 'chainsaw',
-  'hitman', 'street_surgeon', 'altar', 'werewolf',
-  'junkie', 'cop', 'stoner', 'raccoon', 'cocaine_hippo', 'kebab', 'burglar', 'priest', 'pawnbroker',
-  'molotov', 'devil', 'cursed_doll', 'fake_cash', 'scratch_card', 'adrenaline_shot',
-  'organ_cooler', 'defibrillator', 'necromancer', 'tombstone', 'gravedigger',
+  'hitman', 'street_surgeon', 'altar',
+  'molotov', 'devil', 'cursed_doll', 'defibrillator', 'necromancer',
 ];
 
 interface Cell {
@@ -52,11 +50,11 @@ export function landBoard(run: Run): (Inst | null)[] {
 const xy = (i: number): [number, number] => [i % COLS, Math.floor(i / COLS)];
 const inside = (x: number, y: number) => x >= 0 && x < COLS && y >= 0 && y < ROWS;
 
-export function neighbours(i: number): number[] {
+const NEAR = Array.from({ length: SIZE }, (_, i) => {
   const [x, y] = xy(i);
-  return DIR8.filter(([dx, dy]) => inside(x + dx, y + dy)).map(([dx, dy]) => (y + dy) * COLS + x + dx)
-    .sort((a, b) => a - b);
-}
+  return DIR8.filter(([dx, dy]) => inside(x + dx, y + dy)).map(([dx, dy]) => (y + dy) * COLS + x + dx).sort((a, b) => a - b);
+});
+export const neighbours = (i: number): readonly number[] => NEAR[i]!;
 
 function path(i: number, [dx, dy]: Dir): number[] {
   const out: number[] = [];
@@ -96,11 +94,19 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
   const living = (i: number) => has(i, 'L');
   const drug = (i: number) => has(i, 'D');
   const is = (i: number, ...ids: string[]) => { const c = at(i); return !!c && ids.includes(c.id); };
-  const cellsOf = (...ids: string[]) => all.filter((i) => is(i, ...ids));
+  /** Every id seen on the board this spin, so absent symbols cost nothing. */
+  const present = new Set(start);
+  const cellsOf = (...ids: string[]) => {
+    const here = ids.filter((id) => present.has(id));
+    return here.length ? all.filter((i) => { const c = cells[i]; return !!c && here.includes(c.id); }) : [];
+  };
   const near = (i: number, test: (j: number) => boolean) => neighbours(i).filter((j) => at(j) && test(j));
-  const nearIds = (i: number, ...ids: string[]) => near(i, (j) => is(j, ...ids));
+  const nearIds = (i: number, ...ids: string[]) => {
+    const here = ids.filter((id) => present.has(id));
+    return here.length ? neighbours(i).filter((j) => { const c = cells[j]; return !!c && here.includes(c.id); }) : [];
+  };
   const chance = (p: number) => rand(run) < Math.min(1, cellsOf('four_leaf_nug').length ? p * 2 : p);
-  const lasts = (id: string) => { const l = sym(id).lasts; return l ? l + (perk('nitrous_refill') ? 1 : 0) : 0; };
+  const lasts = (id: string) => { const l = sym(id).lasts; return l ? l + (perk('nitrous_refill') ? 3 : 0) : 0; };
   const worth = (i: number) => { const c = at(i); return c ? sym(c.id).value + c.perm : 0; };
 
   function coins(i: number, amount: number, why: string) {
@@ -115,6 +121,13 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
   }
   function bonus(i: number, amount: number, label: string) {
     if (amount > 0) at(i)?.adds.push({ label, amount });
+  }
+  const uses: FxEvent[] = [];
+  /** A bonus for every neighbour in the list. Using a symbol never destroys or changes it. */
+  function use(i: number, from: number[], amount: number, label: string) {
+    if (!from.length) return;
+    bonus(i, amount * from.length, label);
+    uses.push({ t: 'use', cell: i, from });
   }
   function mult(i: number, m: number, by: number) {
     const c = at(i);
@@ -132,6 +145,7 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
   function turn(i: number, to: string, by: number | null, temporary = false) {
     const c = at(i)!;
     c.id = to;
+    present.add(to);
     if (!temporary && !c.copy) {
       c.inst.id = to;
       c.inst.n = 0;
@@ -151,18 +165,16 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
   }
 
   /** Returns true when the symbol is really gone. */
-  function destroy(i: number, by: number, how: How, opt: { force?: boolean; leave?: string } = {}): boolean {
+  function destroy(i: number, by: number, how: How, opt: { leave?: string } = {}): boolean {
     const c = at(i);
     if (!c) return false;
     const id = c.id;
     const alive = living(i);
-    if (i !== by) {
-      const guards = near(i, (j) => is(j, 'brick_wall') || (alive && is(j, 'bulletproof_vest', 'lawyer')));
-      if ((sym(id).tags.includes('I') && !opt.force) || guards.length) {
-        for (const g of guards) if (is(g, 'bulletproof_vest') && alive) coins(g, 4, 'Saved a life');
-        events.push({ t: 'blocked', cell: i, by });
-        return false;
-      }
+    const guards = nearIds(i, 'brick_wall', ...(alive ? ['bulletproof_vest', 'lawyer'] : []));
+    if (sym(id).tags.includes('I') || guards.length) {
+      for (const g of guards) if (is(g, 'bulletproof_vest') && alive) coins(g, 4, 'Saved a life');
+      events.push({ t: 'blocked', cell: i, by });
+      return false;
     }
     const weapon = how === 'shot' || how === 'saw';
     let leave = opt.leave ?? null;
@@ -179,6 +191,7 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
     if (alive && perk('life_insurance')) coins(i, 3, 'Life Insurance');
     cells[i] = null;
     if (leave) {
+      present.add(leave);
       const inst = newInst(run, leave);
       inst.n = 1;
       run.deck.push(inst);
@@ -239,16 +252,7 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
     }
   };
   craft('rolling_papers', 'ground_flower', 'joint', true);
-  for (const i of cellsOf('cake_mix')) {
-    // A mirror is no real flower and no real flour.
-    const flower = free(i, 'ground_flower').find((j) => !at(j)!.copy);
-    if (flower === undefined || at(i)!.copy) continue;
-    drop(at(flower)!.inst);
-    events.push({ t: 'destroy', cell: flower, id: 'ground_flower', by: i, how: 'eat', leave: null });
-    cells[flower] = null;
-    turn(i, 'space_cake', i);
-    at(i)!.crafted = true;
-  }
+  for (const i of cellsOf('cake_mix')) if (nearIds(i, 'ground_flower').length) turn(i, 'space_cake', i);
   craft('grinder', 'weed_nug', 'ground_flower');
   craft('washing_machine', 'fake_cash', 'cash_stack');
   for (const i of cellsOf('granny')) if (near(i, drug).length) turn(i, 'party_granny', i);
@@ -261,9 +265,6 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
 
   // 3. Destroy ---------------------------------------------------------------
   const oneOf = (list: number[]) => (list.length ? pickOne(run, list) : null);
-  const eachNear = (i: number, how: How, pay: number, why: string, ids: string[], force = false) => {
-    for (const j of nearIds(i, ...ids)) if (destroy(j, i, how, { force })) coins(i, pay, why);
-  };
   const acts: Record<string, (i: number, c: Cell) => void> = {
     shotgun(i, c) {
       const [target, ...behind] = path(i, c.dir as Dir).filter((j) => at(j));
@@ -296,47 +297,9 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
       for (const j of near(i, (k) => living(k) && !is(k, 'cultist')))
         if (destroy(j, i, 'altar')) grow(i, perk('blood_pact') ? 4 : 3);
     },
-    werewolf(i) {
-      const target = oneOf(near(i, living));
-      if (target !== null && destroy(target, i, 'eat')) coins(i, 8, 'Dinner');
-    },
-    junkie(i) {
-      const drugs = near(i, drug);
-      if (!drugs.length) return;
-      const target = drugs.reduce((a, b) => (sym(at(b)!.id).value > sym(at(a)!.id).value ? b : a));
-      const value = sym(at(target)!.id).value;
-      if (destroy(target, i, 'eat')) coins(i, value * 6, 'Fix');
-    },
-    cop(i) {
-      if (nearIds(i, 'dealer').length) return coins(i, 8, 'Bribe');
-      for (const j of near(i, (k) => drug(k) || is(k, 'fake_cash')))
-        if (perk('police_scanner') || destroy(j, i, 'grab')) coins(i, 4, 'Evidence');
-    },
-    stoner(i) {
-      eachNear(i, 'eat', 5, 'Munchies', ['pizza_slice']);
-      eachNear(i, 'eat', 15, 'Munchies', ['space_cake']);
-    },
-    raccoon(i) { eachNear(i, 'eat', 4, 'Trash dinner', ['broken_junk', 'pizza_slice']); },
-    cocaine_hippo(i) {
-      const target = oneOf(near(i, drug));
-      if (target !== null && destroy(target, i, 'eat')) grow(i, 3);
-    },
-    kebab(i) {
-      const eater = oneOf(near(i, living));
-      if (eater !== null) { grow(eater, 2); destroy(i, i, 'eat'); }
-    },
-    burglar(i) {
-      const target = nearIds(i, 'safe')[0];
-      if (target !== undefined && destroy(target, i, 'grab', { force: true })) coins(i, perk('getaway_car') ? 55 : 40, 'Heist');
-    },
-    priest(i) {
-      eachNear(i, 'holy', 20, 'Banished', ['cursed_doll', 'zombie', 'ghost', 'werewolf', 'devil'], true);
-    },
-    pawnbroker(i) { eachNear(i, 'grab', 6, 'Pawned', ['broken_junk']); },
     molotov(i, c) {
-      if (c.n < lasts('molotov')) return;
-      for (const j of near(i, () => true)) if (destroy(j, i, 'blast')) coins(i, 5, 'Boom');
-      destroy(i, i, 'blast');
+      if (c.n % 3 !== 0) return;
+      for (const j of near(i, () => true)) if (destroy(j, i, 'blast')) coins(i, 8, 'Boom');
     },
     devil(i) {
       const target = oneOf(all.filter((j) => j !== i && at(j)));
@@ -347,34 +310,10 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
       const target = oneOf(near(i, () => true));
       if (target !== null) destroy(target, i, 'curse', { leave: pickOne(run, TRASH) });
     },
-    fake_cash(i) { if (chance(0.1)) destroy(i, i, 'self'); },
-    scratch_card(i) {
-      const win = randInt(run, 0, 12);
-      events.push({ t: 'roll', cell: i, value: win });
-      coins(i, win, 'Scratched');
-      destroy(i, i, 'self');
-    },
-    adrenaline_shot(i) {
-      const target = oneOf(near(i, living));
-      if (target === null) return;
-      mult(target, 8, i);
-      destroy(i, i, 'self');
-    },
-    organ_cooler(i) { eachNear(i, 'grab', 15, 'Fresh stock', ['corpse']); },
     defibrillator(i) {
       for (const j of nearIds(i, 'corpse')) { turn(j, 'civilian', i); coins(i, 10, 'Clear!'); }
     },
     necromancer(i) { for (const j of nearIds(i, 'corpse')) turn(j, 'zombie', i); },
-    tombstone(i) {
-      const target = nearIds(i, 'corpse')[0];
-      if (target === undefined || !destroy(target, i, 'clean')) return;
-      grow(i, 2);
-      if (perk('extra_plot')) coins(i, 4, 'Extra Plot');
-    },
-    gravedigger(i) {
-      for (const j of cellsOf('blood_stain')) if (destroy(j, i, 'clean')) coins(i, 3, 'Cleaned');
-      for (const j of cellsOf('corpse')) if (destroy(j, i, 'clean')) coins(i, perk('extra_plot') ? 9 : 5, 'Buried');
-    },
   };
   for (const id of DESTROY_ORDER)
     for (const i of cellsOf(id)) {
@@ -391,7 +330,45 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
     events.push({ t: 'roll', cell: i, value: rolls.get(i)! });
   }
   const flat: Record<string, (i: number, c: Cell) => void> = {
-    stoner(i) { bonus(i, count(i, ...WEED), 'Weed nearby'); },
+    stoner(i) {
+      use(i, nearIds(i, ...WEED), 1, 'Weed nearby');
+      use(i, nearIds(i, 'pizza_slice'), 3, 'Munchies');
+      use(i, nearIds(i, 'space_cake'), 6, 'Space Cake');
+    },
+    raccoon(i) { use(i, nearIds(i, 'broken_junk', 'pizza_slice'), 3, 'Trash dinner'); },
+    junkie(i) {
+      const drugs = near(i, drug);
+      if (!drugs.length) return;
+      const base = (j: number) => sym(at(j)!.id).value;
+      const top = drugs.reduce((a, b) => (base(b) > base(a) ? b : a));
+      use(i, [top], base(top) * 3, 'Fix');
+    },
+    cop(i) {
+      const dealers = nearIds(i, 'dealer');
+      if (dealers.length) return use(i, dealers.slice(0, 1), 8, 'Bribe');
+      use(i, near(i, (j) => drug(j) || is(j, 'fake_cash')), perk('police_scanner') ? 5 : 3, 'Evidence');
+    },
+    pawnbroker(i) { use(i, nearIds(i, 'broken_junk'), 5, 'Pawned'); },
+    burglar(i) { use(i, nearIds(i, 'safe'), perk('getaway_car') ? 15 : 10, 'Heist'); },
+    priest(i) { use(i, nearIds(i, 'cursed_doll', 'zombie', 'ghost', 'werewolf', 'devil'), 6, 'Confession'); },
+    werewolf(i) { use(i, near(i, living).slice(0, 1), 6, 'Smells dinner'); },
+    kebab(i) { const eater = oneOf(near(i, living)); if (eater !== null) { uses.push({ t: 'use', cell: eater, from: [i] }); grow(eater, 1); } },
+    cocaine_hippo(i) {
+      const drugs = near(i, drug);
+      if (drugs.length) { uses.push({ t: 'use', cell: i, from: drugs }); grow(i, 2); }
+    },
+    tombstone(i) {
+      const dead = nearIds(i, 'corpse');
+      if (!dead.length) return;
+      uses.push({ t: 'use', cell: i, from: dead });
+      grow(i, 1);
+      if (perk('extra_plot')) bonus(i, 4 * dead.length, 'Extra Plot');
+    },
+    scratch_card(i) {
+      const win = chance(0.2) ? 10 : 0;
+      events.push({ t: 'roll', cell: i, value: win });
+      bonus(i, win, 'Scratched');
+    },
     party_pill(i) { if (chance(0.25)) bonus(i, 4, 'Good batch'); },
     rat(i) { if (chance(0.1)) addSymbol(i, 'rat'); },
     cultist(i) { bonus(i, cellsOf('cultist').length - 1, 'Other cultists'); },
@@ -402,7 +379,7 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
     energy_drink(i) { for (const j of near(i, living)) bonus(j, 2, 'Energy Drink'); },
     raver(i) {
       if (line(i, 'row').some((j) => is(j, 'boombox', 'disco_ball'))) bonus(i, 3, 'Music');
-      bonus(i, 2 * count(i, 'party_pill'), 'Party Pill');
+      use(i, nearIds(i, 'party_pill'), 2, 'Party Pill');
     },
     pigeon(i) { if (row(i) === 0) bonus(i, 3, 'Top row'); },
     basement_dweller(i) { if (row(i) === ROWS - 1) bonus(i, 3, 'Bottom row'); },
@@ -411,7 +388,7 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
     black_cat(i) { if (chance(0.13)) bonus(i, 13, 'Bad luck'); },
     dealer(i) {
       const extra = perk('street_cred') ? 1 : 0;
-      for (const j of near(i, drug)) bonus(i, DRUG_BONUS[drugRarity(at(j)!.id)] + extra, sym(at(j)!.id).name);
+      for (const j of near(i, drug)) use(i, [j], DRUG_BONUS[drugRarity(at(j)!.id)] + extra, sym(at(j)!.id).name);
     },
     magic_mushrooms(i) {
       const v = randInt(run, 0, 6);
@@ -423,7 +400,7 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
       for (const j of new Set([...line(i, 'row'), ...line(i, 'col')])) if (living(j)) bonus(j, perk('subwoofer') ? 4 : 3, 'Disco Ball');
     },
     safe(i, c) { if (c.n % 4 === 0) bonus(i, 18, 'Unlocked'); },
-    therapist(i) { bonus(i, 2 * near(i, living).length, 'Patients'); },
+    therapist(i) { use(i, near(i, living), 2, 'Patients'); },
     loaded_dice(i) {
       const v = rolls.get(i)!;
       bonus(i, v, 'Roll');
@@ -440,28 +417,28 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
     corner_boy(i) { if ([0, COLS - 1, SIZE - COLS, SIZE - 1].includes(i)) bonus(i, 8, 'Corner'); },
     introvert(i) { bonus(i, neighbours(i).filter((j) => !at(j)).length, 'Personal space'); },
     nosy_neighbour(i) {
-      bonus(i, 3 * near(i, drug).length, 'Gossip');
+      use(i, near(i, drug), 3, 'Gossip');
       if (chance(0.1)) addSymbol(i, 'cop');
     },
-    glass_bong(i) { bonus(i, 3 * count(i, ...WEED), 'Weed nearby'); },
+    glass_bong(i) { use(i, nearIds(i, ...WEED), 3, 'Weed nearby'); },
     hydra_bong(i) { bonus(i, 2 * cellsOf(...WEED).length, 'Weed on the board'); },
-    organ_cooler(i) { bonus(i, 6 * count(i, 'kidney'), 'Kidney'); },
+    organ_cooler(i) { use(i, nearIds(i, 'corpse', 'kidney'), 6, 'Fresh stock'); },
     tiny_slot_machine(i) {
       const others = shuffle(run, all.filter((j) => j !== i && at(j))).slice(0, 3);
       const sum = others.reduce((s, j) => s + sym(at(j)!.id).value, 0);
       const jackpot = others.length === 3 && others.every((j) => at(j)!.id === at(others[0]!)!.id);
       bonus(i, sum * (jackpot ? 10 : 1), jackpot ? 'JACKPOT' : 'Reels');
     },
-    lawyer(i) { bonus(i, 5 * count(i, 'cop', 'dealer', 'hitman', 'kingpin'), 'Clients'); },
+    lawyer(i) { use(i, nearIds(i, 'cop', 'dealer', 'hitman', 'kingpin'), 5, 'Clients'); },
     loan_shark() { run.debtExtra += 5; },
     kingpin(i) { bonus(i, 2 * all.filter(drug).length, 'Drugs on the board'); },
     reaper(i) { if (victims) { bonus(i, 8 * victims, 'Souls'); grow(i, victims); } },
-    blood_stain(i) { bonus(i, 4 * count(i, 'altar', 'cultist'), 'Ritual'); },
+    blood_stain(i) { use(i, nearIds(i, 'altar', 'cultist'), 4, 'Ritual'); },
   };
   const perkAdds: [perk: string, amount: number, test: (i: number) => boolean][] = [
     ['stash_bag', 1, (i) => is(i, 'weed_nug')],
     ['hemp_wraps', 3, (i) => is(i, 'joint')],
-    ['mop_bucket', 1, (i) => is(i, 'blood_stain')],
+    ['mop_bucket', 2, (i) => is(i, 'blood_stain')],
     ['cake_tin', 4, (i) => is(i, 'space_cake')],
     ['body_bags', 3, (i) => is(i, 'corpse')],
     ['rabies', 1, (i) => is(i, 'rat', 'raccoon', 'black_cat')],
@@ -470,12 +447,15 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
     ['ritual_robes', 1, (i) => is(i, 'cultist')],
     ['hazard_pay', 2, (i) => has(i, 'W')],
   ];
+  const activeAdds = perkAdds.filter(([id]) => perk(id));
   for (const i of all) {
     const c = at(i);
     if (!c) continue;
     flat[c.id]?.(i, c);
-    for (const [id, amount, test] of perkAdds) if (perk(id) && test(i)) bonus(i, amount, 'Perk');
+    for (const [, amount, test] of activeAdds) if (test(i)) bonus(i, amount, 'Perk');
   }
+
+  events.push(...uses);
 
   // 5. Multiply --------------------------------------------------------------
   const blade = perk('whetstone') ? 4 : 3;
@@ -489,7 +469,9 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
     black_candle(i) { for (const j of nearIds(i, 'altar', 'cultist', 'cursed_doll')) mult(j, 2, i); },
     laughing_gas(i) { for (const j of near(i, () => true)) mult(j, 2, i); },
     cocaine(i) { for (const j of near(i, living)) mult(j, 2, i); },
-    heroin(i) { for (const j of near(i, (k) => living(k) && !is(k, 'dealer', 'kingpin'))) mult(j, 0, i); },
+    heroin(i) { for (const j of near(i, (k) => living(k) && !is(k, 'dealer', 'kingpin', 'junkie'))) mult(j, 0, i); },
+    cop(i) { for (const j of nearIds(i, 'fake_cash')) mult(j, 0, i); },
+    adrenaline_shot(i) { const j = oneOf(near(i, living)); if (j !== null) mult(j, 4, i); },
     snitch(i) { for (const j of nearIds(i, 'dealer', 'kingpin')) mult(j, 0, i); },
     kingpin(i) { for (const j of cellsOf('dealer')) mult(j, 2, i); },
     hydra_bong(i) { for (const j of cellsOf('joint')) mult(j, 2, i); },
@@ -517,6 +499,12 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
   for (const i of all) if (at(i) && !is(i, 'voodoo_doll')) payCell(i, sym(at(i)!.id).value);
   for (const i of cellsOf('voodoo_doll')) payCell(i, Math.max(0, ...near(i, living).map((j) => pays.get(j) ?? 0)));
 
+  // The Gravedigger waits until everybody else has used the bodies.
+  for (const i of cellsOf('gravedigger')) {
+    for (const j of cellsOf('blood_stain')) if (destroy(j, i, 'clean')) coins(i, 3, 'Cleaned');
+    for (const j of cellsOf('corpse')) if (destroy(j, i, 'clean')) coins(i, perk('extra_plot') ? 9 : 5, 'Buried');
+  }
+
   const perkPay: Part[] = [];
   const perkCoins = (id: string, amount: number, label: string) => {
     if (!perk(id) || amount <= 0) return;
@@ -538,17 +526,8 @@ export function resolveBoard(run: Run, board: (Inst | null)[]): SpinResult {
     if (limit && c.inst.n >= limit) {
       drop(c.inst);
       events.push({ t: 'expire', cell: i, id: c.inst.id });
-      if (c.inst.id === 'suspicious_package') addSymbol(i, randomOf((s) => s.rarity === 'rare'));
       cells[i] = null;
-    }
-  }
-  if (perk('mop_bucket')) {
-    const stain = oneOf(cellsOf('blood_stain'));
-    if (stain !== null) {
-      drop(at(stain)!.inst);
-      events.push({ t: 'expire', cell: stain, id: 'blood_stain' });
-      cells[stain] = null;
-    }
+    } else if (c.inst.id === 'suspicious_package' && c.inst.n >= 4) turn(i, randomOf((s) => s.rarity === 'rare'), i);
   }
   for (const id of added) run.deck.push(newInst(run, id));
 

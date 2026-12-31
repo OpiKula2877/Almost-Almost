@@ -40,6 +40,7 @@ export class Board {
   private last = 0;
   private frame = 0;
   private hurry = false;
+  private boom: number | null = null;
   busy = false;
   /** 1, 2, or 0 for no animations. */
   speed = 1;
@@ -85,6 +86,7 @@ export class Board {
   // Animation of one spin ------------------------------------------------------
   async playSpin(result: SpinResult, pool: string[]) {
     this.busy = true;
+    this.boom = null;
     this.hurry = this.speed === 0;
     this.canvas.setAttribute('aria-label', 'Slot machine, spinning');
     if (this.hurry) this.set(result.start);
@@ -168,6 +170,27 @@ export class Board {
         }
         return go(430);
       }
+      case 'use': {
+        // A see-through copy flies over and the real symbol stays where it is.
+        play.use();
+        for (const a of events) if (a.t === 'use') {
+          const [tx, ty] = mid(a.cell);
+          for (const cell of a.from) {
+            const id = this.tiles[cell]!.id;
+            const [x, y] = mid(cell);
+            if (!id) continue;
+            this.bounce(cell);
+            this.add(400, (p, c) => {
+              c.globalAlpha = 0.75 * (1 - p * 0.8);
+              this.sprite(c, id, x + (tx - x) * ease(p), y + (ty - y) * ease(p) - Math.sin(p * Math.PI) * 4, 0.8 - p * 0.4);
+              c.globalAlpha = 1;
+            });
+          }
+        }
+        await go(300);
+        for (const a of events) if (a.t === 'use') this.bounce(a.cell);
+        return go(200);
+      }
       case 'pay': {
         const list = events.flatMap((a) => (a.t === 'pay' ? [a] : []));
         const gap = Math.min(70, 520 / list.length);
@@ -202,7 +225,7 @@ export class Board {
         return go(420);
       }
       case 'expire': {
-        play.self();
+        play.fade();
         this.vanish(e.cell, 300);
         this.burst(e.cell, ['#cfc6dc', '#968da8'], 8, 14);
         return go(180);
@@ -259,22 +282,15 @@ export class Board {
         this.burst(cell, gore, 12, 30);
         return go(330);
       }
-      case 'eat':
-      case 'grab': {
-        const id = this.tiles[cell]!.id;
-        this.tiles[cell] = blank(null);
-        const [tx, ty] = from ?? [x, y];
-        this.add(260, (p, c) => { if (id) this.sprite(c, id, x + (tx - x) * ease(p), y + (ty - y) * ease(p), 1 - p * 0.75, how === 'eat' ? p * 2 : 0); });
-        if (by !== null) this.bounce(by);
-        if (how === 'eat') this.burst(by ?? cell, ['#d9a866', '#fff0c2'], 7, 22);
-        return go(240);
-      }
       case 'blast':
-        if (by === cell) {
+        // One explosion around the Molotov, then everything next to it goes.
+        if (by !== null && this.boom !== by) {
+          const [bx, bY] = mid(by);
+          this.boom = by;
           this.add(420, (p, c) => {
             c.globalAlpha = 1 - p;
             for (const [r, color] of [[34, '#e8364a'], [25, '#ff8a2b'], [15, '#fff0c2']] as const) {
-              c.fillStyle = color; c.beginPath(); c.arc(x, y, r * ease(p), 0, 7); c.fill();
+              c.fillStyle = color; c.beginPath(); c.arc(bx, bY, r * ease(p), 0, 7); c.fill();
             }
             c.globalAlpha = 1;
           });
@@ -282,7 +298,7 @@ export class Board {
         }
         this.burst(cell, ['#ff8a2b', '#ffd23e', '#544a66'], 16, 60);
         put();
-        return go(by === cell ? 360 : 90);
+        return go(110);
       case 'curse':
         this.add(380, (p, c) => {
           c.strokeStyle = '#9150e0'; c.lineWidth = 1.2; c.globalAlpha = 1 - p;
@@ -294,20 +310,11 @@ export class Board {
         await go(240);
         put();
         return go(130);
-      case 'holy':
-        this.add(420, (p, c) => { c.globalAlpha = 0.8 * (1 - p); c.fillStyle = '#fff0c2'; c.fillRect(x - 7 * (1 - p), 0, 14 * (1 - p), y + 9); c.globalAlpha = 1; });
-        this.burst(cell, ['#fff0c2', '#ffd23e'], 14, 34);
-        this.vanish(cell, 260);
-        return go(300);
       case 'clean':
         this.burst(cell, ['#6fe3f0', '#ffffff'], 10, 22);
         this.vanish(cell, 200);
         if (by !== null) this.bounce(by);
         return go(190);
-      case 'self':
-        this.burst(cell, ['#cfc6dc', '#fff0c2'], 10, 24);
-        this.vanish(cell, 220);
-        return go(200);
     }
   }
 
@@ -520,7 +527,7 @@ function blank(id: string | null): Tile {
 
 /** Events that happen at the same moment are shown together. */
 export function group(events: FxEvent[]): FxEvent[][] {
-  const together = new Set(['aim', 'mult', 'pay', 'roll', 'turn']);
+  const together = new Set(['aim', 'mult', 'pay', 'roll', 'turn', 'use']);
   const out: FxEvent[][] = [];
   for (const e of events) {
     const last = out[out.length - 1];

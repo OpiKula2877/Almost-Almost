@@ -477,7 +477,7 @@ export class App {
         line('Paid', short(r.pay), '.sum'),
         extras.map((p) => line(p.label, `+${p.amount}`)),
         extras.length > 0 && line('Together', short(r.pay + extras.reduce((s, p) => s + p.amount, 0)), '.sum'))
-        : h('p.hint', null, 'Spin first, then ask.'),
+        : h('p.hint', null, r ? 'It was something else when it paid.' : 'Spin first, then ask.'),
     ] };
   }
 

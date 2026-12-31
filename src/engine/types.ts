@@ -80,13 +80,15 @@ export type FxEvent =
   | { t: 'grow'; cell: number; amount: number }
   | { t: 'add'; cell: number; id: string }
   | { t: 'mult'; cell: number; by: number; m: number }
+  /** `cell` gets a bonus from its neighbours. Nothing happens to them. */
+  | { t: 'use'; cell: number; from: number[] }
   | { t: 'pay'; cell: number; amount: number }
   | { t: 'perk'; id: string; amount: number }
   | { t: 'roll'; cell: number; value: number }
   | { t: 'expire'; cell: number; id: string };
 
 export type How =
-  | 'shot' | 'saw' | 'blade' | 'altar' | 'eat' | 'grab' | 'blast' | 'curse' | 'clean' | 'self' | 'holy';
+  | 'shot' | 'saw' | 'blade' | 'altar' | 'blast' | 'curse' | 'clean';
 
 export type Dir = readonly [dx: number, dy: number];
 

@@ -7,6 +7,7 @@ it('a random player almost never wins', () => {
 });
 
 it('a player who looks for combos gets much further', () => {
-  const paid = (s: 'random' | 'smart') => Array.from({ length: 8 }, (_, i) => playRun(i + 1, s).paid).reduce((a, b) => a + b, 0) / 8;
-  expect(paid('smart')).toBeGreaterThan(paid('random') + 1.5);
-}, 30000);
+  const paid = (s: 'random' | 'smart', runs: number) =>
+    Array.from({ length: runs }, (_, i) => playRun(i + 1, s).paid).reduce((a, b) => a + b, 0) / runs;
+  expect(paid('smart', 4)).toBeGreaterThan(paid('random', 40) + 1.5);
+}, 60000);

@@ -40,7 +40,7 @@ describe('run', () => {
     expect(r.phase).toBe('won');
     expect(spin(r)).toBeNull();
     r = goEndless(r)!;
-    expect([r.phase, debtOf(r), r.spinsLeft]).toEqual(['offer', 3375, 10]);
+    expect([r.phase, debtOf(r), r.spinsLeft]).toEqual(['offer', 4000, 10]);
   });
 
   it('is lost when the debt cannot be paid', () => {
@@ -118,7 +118,7 @@ describe('offers and tokens', () => {
     expect([fund.coins, fund.usedPerks]).toEqual([0, ['emergency_fund']]);
     expect(canPay({ ...fund, coins: 40 })).toBe(false);
     expect(payDebt({ ...owe, coins: 25, perks: ['emergency_fund'] })!.usedPerks).toEqual([]);
-    expect(debtOf({ ...newRun(1), paid: 11, perks: ['crooked_accountant'] })).toBe(2565);
+    expect(debtOf({ ...newRun(1), paid: 11, perks: ['crooked_accountant'] })).toBe(3040);
     expect(payDebt({ ...owe, coins: 99, perks: ['fake_id'] })!.rerolls).toBe(3);
     const offer = spin({ ...newRun(1), perks: ['loyalty_card'] })!.run;
     expect(skip(offer)!.coins).toBe(offer.coins + 3);

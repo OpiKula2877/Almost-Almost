@@ -57,7 +57,7 @@ Webová hra pro radost, pro dospělé, kteří si chtějí zahrát strategii s �
 
 | Splátka | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Částka | 25 | 50 | 110 | 200 | 350 | 560 | 880 | 1250 | 1650 | 2000 | 2350 | 2700 |
+| Částka | 25 | 50 | 110 | 200 | 350 | 580 | 950 | 1400 | 1900 | 2350 | 2800 | 3200 |
 | Spinů | 5 | 5 | 6 | 6 | 7 | 7 | 8 | 8 | 9 | 9 | 10 | 10 |
 
 Celkem 90 spinů. Peníze nad splátku ti zůstávají. V Endless je každá další splátka o 25 % vyšší a máš na ni 10 spinů.
@@ -84,27 +84,28 @@ Pevné pro každý spin. Uvnitř kroku se jde po řadách zleva nahoře.
 
 1. **Aim.** Nejdřív se Mirror změní na kopii souseda (nikdy ne jiného Mirroru; bez souseda zůstane sám sebou). Potom se zbraně zatočí a ukážou směr.
 2. **Craft.** Nejdřív se balí jointy, potom vzniká Space Cake a nakonec se drtí weed. Čerstvě namletý Ground Flower se proto dá zabalit až příští spin. Každý symbol se účastní jen jednoho craftění za spin. Party Granny, Werewolf a vypraný Cash Stack vznikají také tady.
-3. **Destroy.** Kdo byl zničen dřív, už nezasáhne. Pořadí:
+3. **Destroy.** Jen násilí. Kdo byl zničen dřív, už nezasáhne. Pořadí:
    - zbraně: Shotgun, Revolver, Golden Revolver, Chainsaw,
-   - vraždy a oběti: Hitman, Street Surgeon, Altar, Werewolf,
-   - žrouti a zloději: Junkie, Cop, Stoner, Raccoon, Cocaine Hippo, Kebab, Burglar, Priest, Pawnbroker,
-   - výbuchy a prokletí: Molotov, Devil, Cursed Doll, Fake Cash, Scratch Card, Adrenaline Shot,
-   - úklid těl: Organ Cooler, Defibrillator, Necromancer, Tombstone, Gravedigger.
-4. **Bonus.** Sčítají se pevné bonusy.
+   - vraždy a oběti: Hitman, Street Surgeon, Altar,
+   - výbuchy a prokletí: Molotov, Devil, Cursed Doll,
+   - proměny mrtvol: Defibrillator, Necromancer.
+4. **Bonus.** Sčítají se pevné bonusy. Kdo má bonus za sousedy, ten je jen použije.
 5. **Multiply.** Násobiče se násobí mezi sebou (×3 a ×2 dá ×6).
-6. **Payout.** Symbol vyplatí `(základ + trvalý růst + bonusy) × násobiče`. Odměny za zničení a sežrání se přičítají zvlášť a nenásobí se. Voodoo Doll se počítá poslední.
-7. **Aftermath.** Jointy se vrátí na Ground Flower, dočasným symbolům ubyde jedno padnutí, přidají se nové symboly.
+6. **Payout.** Symbol vyplatí `(základ + trvalý růst + bonusy) × násobiče`. Odměny za zničení se přičítají zvlášť a nenásobí se. Voodoo Doll se počítá poslední. Nakonec uklízí Gravedigger, takže těla předtím stihnou použít ostatní.
+7. **Aftermath.** Jointy se vrátí na Ground Flower, Laughing Gas ubyde jedno padnutí, Suspicious Package se může proměnit, přidají se nové symboly.
+
+**Použití není spotřeba.** Symbol, který dostane bonus za souseda, ho nikdy nezničí ani nezmění. Zůstane v balíčku a příště funguje znovu. Ani sám sebe žádný symbol nespotřebuje. Symboly mizí jen násilím (krok 3), úklidem Gravediggera a vypršením Laughing Gas. Proměny (Grinder, Cake Mix, Granny a podobné) zůstávají.
 
 **Ničení**
 
 - Zničený symbol zmizí z balíčku a nevyplatí svůj základ.
 - Když ničí zbraň (Shotgun, Revolver, Golden Revolver, Chainsaw), zůstane na místě Blood Stain. Po živé oběti je místo ní s šancí 30 % Corpse. Stopa platí hned ve stejném spinu.
 - Když ničí něco jiného, políčko zůstane prázdné.
-- *Indestructible* symboly nejde zničit. Stejně chráněné jsou symboly vedle Brick Wall a živé symboly vedle Bulletproof Vest a Lawyer. Symbol, který ničí sám sebe, ochranu ignoruje.
+- *Indestructible* symboly nejde zničit. Stejně chráněné jsou symboly vedle Brick Wall a živé symboly vedle Bulletproof Vest a Lawyer.
 - Zničení Jointu zničí i jeho Ground Flower.
 - Arms Dealer vybírá takto: Rusty Knife, Scalpel, Crossbow a Sniper Rifle směr s nejvyšším součtem základů zasažených symbolů, Shotgun stranu, kde po výstřelu dostane bonus nejvíc symbolů, Chainsaw linii s nejvíc živými.
 
-**Dočasné symboly** počítají jen spiny, ve kterých opravdu padly na plochu [návrh]. Jinak by u velkého balíčku mizely bez užitku.
+**Laughing Gas** je jediný dočasný symbol. Počítá jen spiny, ve kterých opravdu padl na plochu [návrh]. Jinak by u velkého balíčku zmizel bez užitku.
 
 ## 5. Symboly
 
@@ -120,25 +121,25 @@ Sloupec *Zdroj*: Z = ze zadání, N = nový nápad.
 | Grinder | 1 | | Změní 1 sousední Weed Nug natrvalo na Ground Flower. | Z |
 | Rolling Papers | 1 | | Změní 1 sousední Ground Flower na Joint, jen pro tento spin. | Z |
 | Lighter | 1 | | Sousední Joint má ×2. | N |
-| Pizza Slice | 1 | | Potrava pro Stonera. | N |
-| Stoner | 1 | L | Sní sousední Pizza Slice, +5 za každou. +1 za každý sousední Weed Nug, Ground Flower a Joint. | N |
+| Pizza Slice | 1 | | Dává bonus Stonerovi a Raccoonovi. | N |
+| Stoner | 1 | L | +3 za každou sousední Pizza Slice, +1 za každý sousední Weed Nug, Ground Flower a Joint, +6 za Space Cake. | N |
 | Civilian | 1 | L | Bez efektu. Ideální oběť. | Z |
-| Junkie | 0 | L | Zničí nejcennější sousední drogu a dá šestinásobek jejího základu. | Z |
+| Junkie | 0 | L | Dá trojnásobek základu nejcennější sousední drogy. | Z |
 | Party Pill | 1 | D | Šance 25 %, že dá o 4 víc. | N |
 | Rat | 1 | L | Šance 10 %, že přidá další Rat. | Z |
 | Cultist | 1 | L, O | +1 za každého dalšího Cultista na ploše. | Z |
 | Rusty Knife | 1 | W | Ukáže jedním z 8 směrů. Políčko, na které míří, má ×3. Míří-li na živý symbol, má šanci 25 % přidat Blood Stain. | Z |
-| Energy Drink | 1 | T(3) | Sousední živé symboly +2. | N |
-| Black Candle | 1 | O, T(5) | Sousední Altar, Cultist a Cursed Doll mají ×2. | N |
+| Energy Drink | 1 | | Sousední živé symboly +2. | N |
+| Black Candle | 1 | O | Sousední Altar, Cultist a Cursed Doll mají ×2. | N |
 | Brick Wall | 1 | I | Sousední symboly nejde zničit. | Z |
-| Scratch Card | 0 | | Zničí se a dá náhodně 0 až 12. | N |
+| Scratch Card | 0 | | Šance 20 %, že dá 10. | N |
 | Gambler | 0 | L | Každé padnutí si uloží 3 coiny. Vyplatí je, až když ho něco zničí. | N |
-| Cake Mix | 1 | | Spojí se se sousedním Ground Flower: oba zmizí a vznikne Space Cake. | N |
-| Fake Cash | 3 | | Šance 10 %, že se zničí. Sousední Cop ho zabaví, +4. | N |
+| Cake Mix | 1 | | Vedle Ground Flower se natrvalo změní na Space Cake. Ground Flower zůstane. | N |
+| Fake Cash | 2 | | Vedle Copa nic nedá. | N |
 | Snitch | 2 | L | Sousední Dealer a Kingpin nic nevyplatí. Když je zničen, dá 12. | N |
 | Black Cat | 1 | L, O | Šance 13 %, že dá o 13 víc. | N |
-| Tombstone | 1 | O, I | Pohřbí (zničí) 1 sousední Corpse a trvale má +2. | N |
-| Raccoon | 1 | L | Sežere sousední Broken Junk a Pizza Slice, +4 za každé. | N |
+| Tombstone | 1 | O, I | Při každém padnutí vedle Corpse trvale +1. | N |
+| Raccoon | 1 | L | +3 za každý sousední Broken Junk a Pizza Slice. | N |
 | Raver | 1 | L | +3, když je v řadě Boombox nebo Disco Ball. +2 za každou sousední Party Pill. | N |
 | Pigeon | 1 | L | +3 v horní řadě. | N |
 | Basement Dweller | 1 | L | +3 ve spodní řadě. | N |
@@ -150,33 +151,33 @@ Sloupec *Zdroj*: Z = ze zadání, N = nový nápad.
 | Symbol | Coins | Štítky | Efekt | Zdroj |
 |---|---|---|---|---|
 | Dealer | 1 | L | Za každou sousední drogu bonus podle rarity: Common +1, Uncommon +2, Rare +4, Epic +8. Ground Flower se počítá jako Uncommon, Joint jako Rare. | Z |
-| Cop | 2 | L | Zabaví (zničí) sousední drogy, +4 za každou. Je-li vedle Dealer, nezabaví nic a vezme úplatek +8. | N |
+| Cop | 2 | L | +3 za každou sousední drogu a Fake Cash. Je-li vedle Dealer, vezme místo toho úplatek +8. | N |
 | Magic Mushrooms | 0 | D | Dá náhodně 0 až 6. | N |
 | Laughing Gas | 0 | T(3) | Všechny sousední symboly mají ×2. | Z |
-| Boombox | 1 | T(4) | Všechny ostatní symboly v řadě +1. | N |
-| Molotov | 0 | T(2) | Při druhém padnutí zničí všechny sousední symboly i sebe, +5 za každý. | N |
+| Boombox | 1 | | Všechny ostatní symboly v řadě +1. | N |
+| Molotov | 0 | | Každé třetí padnutí zničí všechny sousední symboly, +8 za každý. Sám zůstane. | N |
 | Altar | 1 | O | Obětuje všechny sousední živé symboly kromě Cultistů. Za každý trvale +3. | Z |
-| Gravedigger | 1 | L | Uklidí z plochy všechny Blood Stain (+3) a Corpse (+5). | Z |
-| Pawnbroker | 1 | L | Vykoupí (zničí) sousední Broken Junk, +6 za každý. | N |
+| Gravedigger | 1 | L | Po výplatě uklidí z plochy všechny Blood Stain (+3) a Corpse (+5). | Z |
+| Pawnbroker | 1 | L | +5 za každý sousední Broken Junk. | N |
 | Safe | 0 | I | Každé čtvrté padnutí dá 18. | Z |
 | Revolver | 1 | W | Šance 1:6, že vystřelí: zničí náhodný živý symbol na ploše a dá 20. | N |
 | Granny | 1 | L | Vedle jakékoli drogy se natrvalo změní na Party Granny. | N |
 | Therapist | 1 | L | +2 za každý sousední živý symbol. | N |
 | Loaded Dice | 0 | | Hodí 1 až 6 a tolik dá. +5 za každou jinou Loaded Dice na ploše se stejným číslem. | N |
-| Kebab | 1 | | Sní ho 1 náhodný sousední živý symbol a trvale má +2. | N |
-| Burglar | 1 | L | Vyloupí (zničí) 1 sousední Safe, i když je nezničitelný, +40. | N |
+| Kebab | 1 | | Náhodný sousední živý symbol má trvale +1. | N |
+| Burglar | 1 | L | +10 za každý sousední Safe. | N |
 | Washing Machine | 1 | | Vypere 1 sousední Fake Cash natrvalo na Cash Stack. | N |
 | Mule | 1 | L | Každé čtvrté padnutí přidá náhodnou Common nebo Uncommon drogu. | N |
-| Adrenaline Shot | 0 | | Zničí se a 1 náhodný sousední živý symbol má v tomto spinu ×8. Bez živého souseda zůstane. | N |
+| Adrenaline Shot | 0 | | Náhodný sousední živý symbol má ×4. | N |
 | Ouija Board | 1 | O | +3 za každé Corpse, Zombie a Ghost na ploše. Šance 10 %, že přidá Ghost. | N |
-| Priest | 2 | L | Vyžene (zničí) sousední Cursed Doll, Zombie, Ghost, Werewolf a Devil, +20 za každé. | N |
-| Full Moon | 0 | O, T(3) | Změní 1 náhodný Civilian na ploše natrvalo na Werewolf. | N |
+| Priest | 2 | L | +6 za každou sousední Cursed Doll, Zombie, Ghost, Werewolf a Devil. | N |
+| Full Moon | 0 | O | Změní 1 náhodný Civilian na ploše natrvalo na Werewolf. | N |
 | Crossbow | 1 | W | Ukáže jednou ze 4 šikmých cest. Všechny symboly tím směrem mají ×2. | N |
 | Bulletproof Vest | 1 | | Sousední živé symboly nejde zničit. +4 za každé odvrácené zničení. | N |
 | Dumpster | 0 | I | +2 za každý symbol zničený v tomto spinu. | N |
 | Corner Boy | 2 | L | +8 v rohu plochy. | N |
 | Introvert | 1 | L | +1 za každé prázdné sousední políčko. | N |
-| Suspicious Package | 1 | T(4) | Když vyprší nebo je zničen, přidá náhodný Rare symbol. | N |
+| Suspicious Package | 1 | | Při čtvrtém padnutí se natrvalo změní na náhodný Rare symbol. Když je zničen, Rare symbol také přidá. | N |
 | Nosy Neighbour | 1 | L | +3 za každou sousední drogu. Šance 10 %, že přidá Cop. | N |
 
 ### Rare (20)
@@ -185,11 +186,11 @@ Sloupec *Zdroj*: Z = ze zadání, N = nový nápad.
 |---|---|---|---|---|
 | Glass Bong | 2 | | +3 za každý sousední Weed Nug, Ground Flower a Joint. | Z |
 | Cocaine | 3 | D | Sousední živé symboly mají ×2. | Z |
-| Heroin | 5 | D | Sousední živé symboly nic nevyplatí. Neplatí pro Dealera a Kingpina. | Z |
+| Heroin | 5 | D | Sousední živé symboly nic nevyplatí. Neplatí pro Dealera, Kingpina a Junkieho. | Z |
 | Scalpel | 2 | W | Ukáže nahoru, dolů, doleva nebo doprava. Všechny symboly tím směrem až k okraji mají ×3. | Z |
 | Shotgun | 2 | W | Míří doleva nebo doprava. Zničí první symbol v cestě, každý další za ním +5. Nezničitelný symbol výstřel zastaví. | Z |
 | Cursed Doll | 10 | O | Šance 20 %, že změní náhodný sousední symbol na Broken Junk, nebo Blood Stain. | Z |
-| Organ Cooler | 2 | | Zničí sousední Corpse, +15 za každé. | N |
+| Organ Cooler | 2 | | +6 za každé sousední Corpse a Kidney. | N |
 | Cash Stack | 5 | | Bez efektu. | N |
 | Tiny Slot Machine | 0 | | Vybere 3 náhodné symboly na ploše a dá součet jejich základů. Jsou-li všechny tři stejné, dá desetinásobek. | N |
 | Four-Leaf Nug | 3 | D | Všechny procentní šance na ploše jsou dvojnásobné, i ty špatné. | N |
@@ -199,7 +200,7 @@ Sloupec *Zdroj*: Z = ze zadání, N = nový nápad.
 | Street Surgeon | 2 | L | Má-li vedle sebe Scalpel, změní 1 sousední živý symbol na Corpse a přidá Kidney. | N |
 | Voodoo Doll | 1 | O | Vyplatí stejně jako nejlépe placený sousední živý symbol. | N |
 | Arms Dealer | 2 | L | Sousední zbraně si místo náhody vyberou nejlepší směr. | N |
-| Disco Ball | 1 | T(6) | Všechny živé symboly ve stejné řadě a sloupci +3. | N |
+| Disco Ball | 1 | | Všechny živé symboly ve stejné řadě a sloupci +3. | N |
 | Mirror | 1 | | Pro tento spin je kopií náhodného sousedního symbolu. | N |
 | Armored Van | 1 | | Dá 60, když ho zničí zbraň nebo Molotov. | N |
 | Loan Shark | 12 | L | Každé padnutí zvýší nejbližší splátku o 5. | N |
@@ -214,7 +215,7 @@ Sloupec *Zdroj*: Z = ze zadání, N = nový nápad.
 | Devil | 13 | O | Každé padnutí zničí 1 náhodný jiný symbol na ploše. | N |
 | Sniper Rifle | 3 | W | Ukáže jedním z 8 směrů. Nejvzdálenější symbol tím směrem má ×6. | N |
 | Golden Revolver | 4 | W | Každé padnutí zničí náhodný živý symbol na ploše, +15 a trvale +1. | N |
-| Cocaine Hippo | 6 | L | Sežere 1 náhodnou sousední drogu a trvale má +3. | N |
+| Cocaine Hippo | 6 | L | Při každém padnutí vedle drogy trvale +2. | N |
 | Hydra Bong | 5 | | +2 za každý Weed Nug, Ground Flower a Joint na ploše. Všechny Jointy mají ×2. | N |
 | Reaper | 3 | L, O, I | Za každý živý symbol zničený v tomto spinu dá +8 a trvale má +1. | N |
 
@@ -229,10 +230,10 @@ Sloupec *Zdroj*: Z = ze zadání, N = nový nápad.
 | Broken Junk | 0 | | Zabírá místo. | Z |
 | Zombie | 4 | L | Vyrábí ho Necromancer. | N |
 | Party Granny | 5 | L | Vzniká z Granny. | N |
-| Space Cake | 6 | D | Vzniká z Cake Mix a Ground Flower. Sousední Stoner ho sní za +15. | N |
-| Kidney | 8 | | Vyrábí ho Street Surgeon. Sousední Organ Cooler dá +6 a Kidney nezničí. | N |
+| Space Cake | 6 | D | Vzniká z Cake Mix vedle Ground Flower. Sousední Stoner má +6. | N |
+| Kidney | 8 | | Vyrábí ho Street Surgeon. Sousední Organ Cooler má +6. | N |
 | Ghost | 4 | O, I | Přivolá ho Ouija Board. | N |
-| Werewolf | 5 | L | Sežere 1 náhodný sousední živý symbol, +8. | N |
+| Werewolf | 5 | L | +6 vedle jiného živého symbolu. | N |
 
 ### Nabídka drží s tvým balíčkem [návrh]
 
@@ -262,10 +263,10 @@ Pasivní, každý nejvýš jednou za partii, všechny mají stejnou šanci.
 | Whetstone | Rusty Knife a Scalpel násobí ×4 místo ×3. |
 | Extra Shells | Shotgun dává +10 místo +5. |
 | Blood Pact | Altar roste o 4 místo 3. |
-| Mop Bucket | Blood Stain dává +1. Po každém spinu zmizí jeden z plochy. |
+| Mop Bucket | Blood Stain dává +2. |
 | Life Insurance | +3 za každý zničený živý symbol. |
-| Nitrous Refill | Dočasné symboly vydrží o 1 padnutí déle. Molotov tím vybuchne později. |
-| Police Scanner | Cop nic neničí, ale zaplatí stejně. |
+| Nitrous Refill | Laughing Gas vydrží o 3 padnutí déle. |
+| Police Scanner | Cop dostane za každou sousední drogu o 2 víc. |
 | Loyalty Card | Skip dá 3 coiny. |
 | Fake ID | Po splátce dostaneš o 2 rerolly víc. |
 | Lucky Rolling Tray | Uncommon a vyšší padají v nabídce 1,3× častěji. |
@@ -275,11 +276,11 @@ Pasivní, každý nejvýš jednou za partii, všechny mají stejnou šanci.
 | Overcrowded Flat | +8 za spin, když má balíček víc než 30 symbolů. |
 | Emergency Fund | Jednou doplatí až 30 chybějících coinů, pak zmizí. |
 | Cake Tin | Space Cake +4. |
-| Getaway Car | Burglar dá za Safe o 15 víc. |
+| Getaway Car | Burglar dá za každý Safe o 5 víc. |
 | Scope | Crossbow a Sniper Rifle mají násobič o 1 vyšší. |
 | Hollow Points | Revolver střílí s šancí 1:3 místo 1:6. |
 | Body Bags | Corpse dává 3. |
-| Extra Plot | Gravedigger a Tombstone dají za každé uklizené Corpse o 4 víc. |
+| Extra Plot | Gravedigger a Tombstone dají za každé Corpse o 4 víc. |
 | Full House | +10 za spin, když je plocha plná. |
 | Night Shift | Každý desátý spin vyplatí dvojnásobek. |
 | Rabies | Rat, Raccoon a Black Cat +1. |
